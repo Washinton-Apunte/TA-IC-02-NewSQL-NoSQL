@@ -27,7 +27,28 @@
 
 \section{Sistemas seleccionados}
 
+Para esta comparación seleccioné CockroachDB dentro de los sistemas NewSQL y Apache Cassandra como representante NoSQL, ya que ambos aparecen como referencia en la consigna y me permiten evaluar cuál se adapta mejor al Sistema de Registro de Eventos Interculturales (SREI). Los dos tienen enfoques arquitectónicos opuestos: CockroachDB trabaja con SQL estándar y sostiene garantías ACID aunque los datos se repartan entre distintos nodos~\cite{VanBenschoten_2022}. Por su parte, Cassandra opera bajo un esquema entre pares, sin un nodo líder, buscando mantener el servicio disponible incluso cuando ocurren fallos~\cite{Cassandra_Dynamo}.
+
 \section{Ficha comparativa}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Comparación entre CockroachDB y Apache Cassandra}
+\begin{tabularx}{\linewidth}{@{}p{3cm}XX@{}}
+\toprule
+\textbf{Criterio} & \textbf{CockroachDB} & \textbf{Cassandra} \\
+\midrule
+Modelo de datos &  &  \\ \addlinespace
+Fragmentación &  &  \\ \addlinespace
+Replicación &  &  \\ \addlinespace
+Niveles de consistencia &  &  \\ \addlinespace
+Partición (CAP y PACELC) &  &  \\ \addlinespace
+Transacciones &  &  \\ \addlinespace
+Caso de uso típico &  &  \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \section{Análisis}
 
