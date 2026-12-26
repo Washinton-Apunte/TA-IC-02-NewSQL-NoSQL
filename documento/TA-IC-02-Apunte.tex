@@ -7,6 +7,7 @@
 \usepackage[margin=2.5cm]{geometry}
 \usepackage{tabularx}
 \usepackage{booktabs}
+\usepackage{float}
 \usepackage{csquotes}
 \usepackage[backend=biber,style=ieee]{biblatex}
 \addbibresource{referencias.bib}
@@ -31,7 +32,7 @@ Para esta comparación seleccioné CockroachDB dentro de los sistemas NewSQL y A
 
 \section{Ficha comparativa}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \small
 \caption{Comparación entre CockroachDB y Apache Cassandra}
@@ -39,13 +40,13 @@ Para esta comparación seleccioné CockroachDB dentro de los sistemas NewSQL y A
 \toprule
 \textbf{Criterio} & \textbf{CockroachDB} & \textbf{Cassandra} \\
 \midrule
-Modelo de datos &  &  \\ \addlinespace
-Fragmentación &  &  \\ \addlinespace
-Replicación &  &  \\ \addlinespace
-Niveles de consistencia &  &  \\ \addlinespace
-Partición (CAP y PACELC) &  &  \\ \addlinespace
-Transacciones &  &  \\ \addlinespace
-Caso de uso típico &  &  \\
+Modelo de datos & Relacional con tablas, SQL y garantías ACID, apoyado internamente en un almacén ordenado de clave-valor~\cite{Pina_2022,VanBenschoten_2022} & De columnas anchas; agrupa filas dentro de particiones e identifica cada una con su clave de partición y claves de agrupamiento~\cite{Cassandra_Dynamo} \\ \addlinespace
+Fragmentación & Por rango; divide el espacio de claves ordenadas en segmentos contiguos~\cite{VanBenschoten_2022} & Por hash con \textit{hashing} consistente; el hash de la clave de partición determina en qué posición del anillo se guarda el dato~\cite{Cassandra_Dynamo} \\ \addlinespace
+Replicación & Cada rango se replica con su propio grupo Raft y las escrituras se confirman al lograr quórum; por defecto usa 3 réplicas con voto~\cite{VanBenschoten_2022,CockroachDB_Replication} & Sin líder; el factor de replicación por defecto es 1, aunque para producción se recomienda configurar 3~\cite{Cassandra_Dynamo,Cassandra_Config} \\ \addlinespace
+Niveles de consistencia & Aislamiento SERIALIZABLE por defecto y soporte adicional para READ COMMITTED~\cite{CockroachDB_Transactions} & Configurable por operación (ONE, QUORUM, LOCAL\_QUORUM, ALL); es fuerte cuando lecturas más escrituras superan las réplicas ($R + W > \mathrm{RF}$)~\cite{Cassandra_Dynamo,Ferreira_2024} \\ \addlinespace
+Partición (CAP y PACELC) & CP (ante particiones prefiere no responder antes que devolver datos inconsistentes) y PC/EC en PACELC, porque aun sin partición asume latencia para mantener consistencia~\cite{CockroachDB_FAQ,CockroachDB_Transactions} & AP en CAP (prioriza disponibilidad y tolerancia a particiones) y PA/EL en PACELC~\cite{Cassandra_Guarantees,Ahmed_2023} \\ \addlinespace
+Transacciones & Garantías ACID completas; cada sentencia se ejecuta como una transacción~\cite{CockroachDB_Transactions} & Sin soporte ACID general; ofrece transacciones ligeras con Paxos de tipo comparar y escribir~\cite{Cassandra_Guarantees} \\ \addlinespace
+Caso de uso típico & Cargas OLTP distribuidas y multirregión; no está pensado para analítica pesada~\cite{CockroachDB_FAQ} & Aplicaciones web con muchos clientes, grandes volúmenes de datos y alta disponibilidad~\cite{Cassandra_Guarantees} \\
 \bottomrule
 \end{tabularx}
 \end{table}
