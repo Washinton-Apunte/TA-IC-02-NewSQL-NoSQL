@@ -7,7 +7,7 @@
 \usepackage[margin=2.5cm]{geometry}
 \usepackage{tabularx}
 \usepackage{booktabs}
-\usepackage{float}
+\usepackage{xltabular}
 \usepackage{csquotes}
 \usepackage[backend=biber,style=ieee]{biblatex}
 \addbibresource{referencias.bib}
@@ -32,14 +32,17 @@ Para esta comparación seleccioné CockroachDB dentro de los sistemas NewSQL y A
 
 \section{Ficha comparativa}
 
-\begin{table}[H]
-\centering
-\small
-\caption{Comparación entre CockroachDB y Apache Cassandra}
-\begin{tabularx}{\linewidth}{@{}p{3cm}XX@{}}
+{\small
+\begin{xltabular}{\linewidth}{@{}p{3cm}XX@{}}
+\caption{Comparación entre CockroachDB y Apache Cassandra} \\
 \toprule
 \textbf{Criterio} & \textbf{CockroachDB} & \textbf{Cassandra} \\
 \midrule
+\endfirsthead
+\toprule
+\textbf{Criterio} & \textbf{CockroachDB} & \textbf{Cassandra} \\
+\midrule
+\endhead
 Modelo de datos & Relacional con tablas, SQL y garantías ACID, apoyado internamente en un almacén ordenado de clave-valor~\cite{Pina_2022,VanBenschoten_2022} & De columnas anchas; agrupa filas dentro de particiones e identifica cada una con su clave de partición y claves de agrupamiento~\cite{Cassandra_Dynamo} \\ \addlinespace
 Fragmentación & Por rango; divide el espacio de claves ordenadas en segmentos contiguos~\cite{VanBenschoten_2022} & Por hash con \textit{hashing} consistente; el hash de la clave de partición determina en qué posición del anillo se guarda el dato~\cite{Cassandra_Dynamo} \\ \addlinespace
 Replicación & Cada rango se replica con su propio grupo Raft y las escrituras se confirman al lograr quórum; por defecto usa 3 réplicas con voto~\cite{VanBenschoten_2022,CockroachDB_Replication} & Sin líder; el factor de replicación por defecto es 1, aunque para producción se recomienda configurar 3~\cite{Cassandra_Dynamo,Cassandra_Config} \\ \addlinespace
@@ -48,10 +51,18 @@ Partición (CAP y PACELC) & CP (ante particiones prefiere no responder antes que
 Transacciones & Garantías ACID completas; cada sentencia se ejecuta como una transacción~\cite{CockroachDB_Transactions} & Sin soporte ACID general; ofrece transacciones ligeras con Paxos de tipo comparar y escribir~\cite{Cassandra_Guarantees} \\ \addlinespace
 Caso de uso típico & Cargas OLTP distribuidas y multirregión; no está pensado para analítica pesada~\cite{CockroachDB_FAQ} & Aplicaciones web con muchos clientes, grandes volúmenes de datos y alta disponibilidad~\cite{Cassandra_Guarantees} \\
 \bottomrule
-\end{tabularx}
-\end{table}
+\end{xltabular}
+}
 
 \section{Análisis}
+
+Para el SREI usaría CockroachDB en lugar de Cassandra. En este proyecto no nos podemos permitir datos duplicados ni registros a medias si algo falla durante una operación. Prefiero contar con transacciones y consistencia fuerte antes que responder siempre pero arriesgarme a guardar mal los datos.
+
+En las consultas frecuentes, el sistema necesita listar eventos publicados, paginados y filtrados por fecha, y también listar eventos aprobados con distintos órdenes y rangos de fechas. Aparte, se busca un evento por su id y para iniciar sesión se consulta al usuario por correo. Con SQL todo eso se resuelve directo sobre las tablas sin duplicar datos. En Cassandra, en cambio, cada consulta obliga a diseñar la tabla según la clave de partición~\cite{Cassandra_Dynamo}.
+
+En las escrituras se nota más por qué conviene CockroachDB. Al registrar un usuario, la cédula y el correo no se pueden repetir; al crear un borrador, si se reenvía la petición, no debería duplicarse. Lo mismo va a pasar con las inscripciones (la tabla ya existe, aunque el servicio todavía no), porque un usuario solo puede inscribirse una vez por evento. Para eso hacen falta transacciones ACID y restricciones únicas que CockroachDB mantiene~\cite{CockroachDB_Transactions,CockroachDB_FAQ}. Aparte, al editar un evento hay que comprobar que no choque en lugar y hora con otro ya publicado, y eso no se resuelve con una restricción única como las anteriores. Si dos ediciones llegan a la vez, ambas podrían pasar la comprobación; ahí es donde SERIALIZABLE protege, siempre que se compruebe y se guarde en la misma transacción~\cite{CockroachDB_Transactions}.
+
+Usar CockroachDB también tiene sus costos. En el equipo ya usamos PostgreSQL y CockroachDB admite su protocolo de conexión, aunque la compatibilidad no es total y algunas cosas toca ajustarlas~\cite{CockroachDB_FAQ}. Además, para tolerar fallos necesita al menos tres nodos y, con SERIALIZABLE, la aplicación debe manejar reintentos si hay conflictos~\cite{CockroachDB_Replication,CockroachDB_Transactions}. Por eso elijo PC/EC: prefiero esperar antes que aceptar un dato mal registrado. Cassandra sí la usaría en otro caso, por ejemplo para guardar muchísimos accesos o envíos de notificaciones.
 
 \section{Declaración de uso de IA}
 
